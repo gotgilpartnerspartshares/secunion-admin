@@ -2,23 +2,25 @@
 
 import { useState } from "react";
 
-type Topic = "notice" | "urgent" | "general";
+type Category = "notice" | "emergency" | "general";
 
-const TOPIC_LABEL: Record<Topic, string> = {
-  notice: "공지 (notice)",
-  urgent: "긴급 (urgent)",
+// 클라이언트 PushMessagingService.channelIdFor()의 매핑과 반드시 일치해야 한다.
+const CATEGORY_LABEL: Record<Category, string> = {
+  notice: "조합공지 (notice)",
+  emergency: "긴급공지 (emergency)",
   general: "일반 (general)",
 };
 
 type Result =
-  | { ok: true; messageId: string; msgId: string; topic: string }
+  | { ok: true; messageId: string; msgId: string; topic: string; category: string }
   | { ok: false; error: string };
 
 export function PushForm() {
-  const [topic, setTopic] = useState<Topic>("notice");
+  const [category, setCategory] = useState<Category>("notice");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [url, setUrl] = useState("");
+  const [testOnly, setTestOnly] = useState(false);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
 
@@ -30,7 +32,7 @@ export function PushForm() {
     const res = await fetch("/api/push", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ topic, title, body, url }),
+      body: JSON.stringify({ category, title, body, url, testOnly }),
     });
     const data = await res.json();
     setLoading(false);
@@ -49,21 +51,21 @@ export function PushForm() {
     <form onSubmit={handleSubmit} className="space-y-5">
       <div className="space-y-1">
         <label className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-          발송 대상 토픽
+          알림 채널
         </label>
         <div className="flex gap-2">
-          {(Object.keys(TOPIC_LABEL) as Topic[]).map((t) => (
+          {(Object.keys(CATEGORY_LABEL) as Category[]).map((c) => (
             <button
               type="button"
-              key={t}
-              onClick={() => setTopic(t)}
+              key={c}
+              onClick={() => setCategory(c)}
               className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${
-                topic === t
+                category === c
                   ? "border-zinc-900 bg-zinc-900 text-white dark:border-zinc-50 dark:bg-zinc-50 dark:text-zinc-900"
                   : "border-zinc-300 text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
               }`}
             >
-              {TOPIC_LABEL[t]}
+              {CATEGORY_LABEL[c]}
             </button>
           ))}
         </div>
@@ -114,12 +116,22 @@ export function PushForm() {
         />
       </div>
 
+      <label className="flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
+        <input
+          type="checkbox"
+          checked={testOnly}
+          onChange={(e) => setTestOnly(e.target.checked)}
+          className="h-4 w-4 rounded border-zinc-300 dark:border-zinc-700"
+        />
+        테스트 발송 (디버그 빌드 앱에만 도달, notice_debug 토픽)
+      </label>
+
       <button
         type="submit"
         disabled={loading}
         className="w-full rounded-md bg-zinc-900 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-700 disabled:opacity-50 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
       >
-        {loading ? "발송 중..." : "푸시 발송"}
+        {loading ? "발송 중..." : testOnly ? "테스트 발송" : "전체 조합원에게 발송"}
       </button>
 
       {result && (
@@ -132,7 +144,7 @@ export function PushForm() {
         >
           {result.ok ? (
             <>
-              발송 완료. topic={result.topic}, msg_id={result.msgId}
+              발송 완료. topic={result.topic}, category={result.category}, msg_id={result.msgId}
               <br />
               FCM messageId: {result.messageId}
             </>
