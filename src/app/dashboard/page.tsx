@@ -1,5 +1,5 @@
 import { LogoutButton } from "@/components/LogoutButton";
-import { PushForm } from "@/components/PushForm";
+import { PushConsole } from "@/components/PushConsole";
 
 export default function DashboardPage() {
   return (
@@ -15,7 +15,7 @@ export default function DashboardPage() {
 
       <main className="mx-auto max-w-2xl px-4 py-8">
         <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
-          <PushForm />
+          <PushConsole />
         </div>
       </main>
     </div>

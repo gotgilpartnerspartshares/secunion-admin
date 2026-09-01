@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAdminMessaging } from "@/lib/firebase-admin";
+import { recordPushHistory } from "@/lib/pushHistory";
 
 /**
  * 클라이언트(PushMessagingService.kt)와 반드시 일치해야 하는 계약:
@@ -51,6 +52,18 @@ export async function POST(req: Request) {
         ...(url ? { url } : {}),
       },
       android: { priority: "high" },
+    });
+
+    // 이력 기록 실패는 발송 성공 응답을 막지 않는다 — recordPushHistory 내부에서 흡수.
+    await recordPushHistory({
+      category,
+      title,
+      body,
+      url: url || null,
+      topic,
+      testOnly,
+      msgId,
+      messageId,
     });
 
     return NextResponse.json({ ok: true, messageId, msgId, topic, category });
